@@ -1,0 +1,48 @@
+@Booking.Api_HostAddress = http://localhost:5102
+
+# Seed staff ids (same as in Catalog)
+@averyLane = b1000000-0000-4000-8000-000000000001
+@rowanHale = b1000000-0000-4000-8000-000000000002
+
+### Liveness
+GET {{Booking.Api_HostAddress}}/health
+
+### Readiness (includes the database)
+GET {{Booking.Api_HostAddress}}/health/ready
+
+### OpenAPI document (Development only)
+GET {{Booking.Api_HostAddress}}/openapi/v1.json
+
+### Working hours: Rowan Hale (day off Monday)
+GET {{Booking.Api_HostAddress}}/api/staff/{{rowanHale}}/working-hours
+
+### Admin: replace Avery Lane's weekly pattern (days not listed are days off)
+PUT {{Booking.Api_HostAddress}}/api/staff/{{averyLane}}/working-hours
+Content-Type: application/json
+
+{
+  "days": [
+    { "dayOfWeek": "Monday", "start": "10:00", "end": "19:00" },
+    { "dayOfWeek": "Tuesday", "start": "10:00", "end": "19:00" },
+    { "dayOfWeek": "Wednesday", "start": "10:00", "end": "19:00" },
+    { "dayOfWeek": "Thursday", "start": "10:00", "end": "19:00" },
+    { "dayOfWeek": "Friday", "start": "10:00", "end": "19:00" },
+    { "dayOfWeek": "Saturday", "start": "10:00", "end": "19:00" }
+  ]
+}
+
+### Time off for Avery Lane in January 2027
+GET {{Booking.Api_HostAddress}}/api/staff/{{averyLane}}/time-off?from=2027-01-01T00:00:00Z&to=2027-02-01T00:00:00Z
+
+### Admin: add time off (10:00–14:00 IST = 04:30–08:30 UTC)
+POST {{Booking.Api_HostAddress}}/api/staff/{{averyLane}}/time-off
+Content-Type: application/json
+
+{
+  "startUtc": "2027-01-05T04:30:00Z",
+  "endUtc": "2027-01-05T08:30:00Z",
+  "reason": "Training"
+}
+
+### Admin: remove time off (replace the id with one returned above)
+DELETE {{Booking.Api_HostAddress}}/api/staff/{{averyLane}}/time-off/00000000-0000-0000-0000-000000000000

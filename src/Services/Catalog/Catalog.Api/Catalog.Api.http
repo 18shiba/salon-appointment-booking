@@ -1,0 +1,101 @@
+@Catalog.Api_HostAddress = http://localhost:5101
+
+GET {{Catalog.Api_HostAddress}}/health
+
+###
+
+GET {{Catalog.Api_HostAddress}}/health/ready
+
+###
+
+GET {{Catalog.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{Catalog.Api_HostAddress}}/api/services
+Accept: application/json
+
+###
+
+GET {{Catalog.Api_HostAddress}}/api/services?activeOnly=false
+Accept: application/json
+
+###
+
+# Full Colour (seed data)
+GET {{Catalog.Api_HostAddress}}/api/services/a1000000-0000-4000-8000-000000000004
+Accept: application/json
+
+###
+
+GET {{Catalog.Api_HostAddress}}/api/staff
+Accept: application/json
+
+###
+
+# Staff who perform Full Colour
+GET {{Catalog.Api_HostAddress}}/api/staff?serviceId=a1000000-0000-4000-8000-000000000004
+Accept: application/json
+
+###
+
+# Avery Lane (seed data)
+GET {{Catalog.Api_HostAddress}}/api/staff/b1000000-0000-4000-8000-000000000001
+Accept: application/json
+
+###
+
+# ----- Admin (these change data in your local database) -----
+
+POST {{Catalog.Api_HostAddress}}/api/services
+Content-Type: application/json
+
+{
+  "name": "Hair Spa",
+  "description": "Deep conditioning treatment with scalp massage.",
+  "durationMinutes": 60,
+  "price": 1100
+}
+
+###
+
+# Replace {id} with an id from the response above
+PUT {{Catalog.Api_HostAddress}}/api/services/{id}
+Content-Type: application/json
+
+{
+  "name": "Hair Spa",
+  "description": "Deep conditioning treatment with scalp massage.",
+  "durationMinutes": 90,
+  "price": 1400
+}
+
+###
+
+POST {{Catalog.Api_HostAddress}}/api/services/{id}/deactivate
+
+###
+
+POST {{Catalog.Api_HostAddress}}/api/staff
+Content-Type: application/json
+
+{
+  "displayName": "Sam Rivers",
+  "bio": "Stylist focused on curly hair."
+}
+
+###
+
+# Give Avery Lane (seed data) Blow Dry and Facial
+PUT {{Catalog.Api_HostAddress}}/api/staff/b1000000-0000-4000-8000-000000000001/services
+Content-Type: application/json
+
+{
+  "serviceIds": [
+    "a1000000-0000-4000-8000-000000000003",
+    "a1000000-0000-4000-8000-000000000008"
+  ]
+}
+
+###

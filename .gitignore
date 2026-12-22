@@ -1,0 +1,39 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# .NET build output
+bin/
+obj/
+artifacts/
+publish/
+
+# IDE and user files
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+
+# Test results and coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+*.log
+
+# Claude Code local settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS
+Thumbs.db
+.DS_Store
