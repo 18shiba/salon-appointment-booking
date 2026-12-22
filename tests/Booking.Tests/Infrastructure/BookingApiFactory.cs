@@ -1,6 +1,8 @@
+using Booking.Application.Abstractions;
 using Booking.Infrastructure;
 using Booking.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -30,8 +32,21 @@ public sealed class BookingApiFactory : WebApplicationFactory<Program>, IAsyncLi
         await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    /// <summary>Replaces the HTTP Catalog client; configure it per test.</summary>
+    public FakeCatalogClient Catalog { get; } = new();
+
+    /// <summary>"Now" for the API. Defaults to 2027-01-01 00:00 UTC so 2027 test dates are in the future.</summary>
+    public FixedTimeProvider Clock { get; } = new(new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting($"ConnectionStrings:{DependencyInjection.ConnectionStringName}", ConnectionString);
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ICatalogClient>(Catalog);
+            services.AddSingleton<TimeProvider>(Clock);
+        });
+    }
 
     public override async ValueTask DisposeAsync()
     {

@@ -248,4 +248,60 @@ public sealed class SlotCalculatorTests
         Assert.Equal(Utc(2027, 10, 31, 3, 30), starts[^1]);
         Assert.Equal(starts.Distinct().Count(), starts.Count);
     }
+
+    // CheckStart (T13): the booking-side view of the same rules.
+
+    [Fact]
+    public void CheckStart_FreeSlot_IsAvailable() =>
+        Assert.Equal(SlotCheck.Available, SlotCalculator.CheckStart(Request(), IstTuesday(10, 0)));
+
+    [Fact]
+    public void CheckStart_OffGrid_IsNotOnSlotBoundary() =>
+        Assert.Equal(SlotCheck.NotOnSlotBoundary, SlotCalculator.CheckStart(Request(), IstTuesday(10, 15)));
+
+    [Fact]
+    public void CheckStart_NowOrEarlier_IsInPast() =>
+        Assert.Equal(SlotCheck.InPast, SlotCalculator.CheckStart(Request(now: IstTuesday(12, 0)), IstTuesday(12, 0)));
+
+    [Fact]
+    public void CheckStart_AfterTheHorizon_IsBeyondHorizon()
+    {
+        var date = new DateOnly(2027, 3, 15);
+
+        Assert.Equal(SlotCheck.BeyondHorizon, SlotCalculator.CheckStart(Request(date: date), IstOn(date, 10, 0)));
+    }
+
+    [Fact]
+    public void CheckStart_BeforeOpeningOrRunningPastClosing_IsOutsideWorkingHours()
+    {
+        Assert.Equal(SlotCheck.OutsideWorkingHours, SlotCalculator.CheckStart(Request(), IstTuesday(9, 30)));
+        Assert.Equal(SlotCheck.OutsideWorkingHours, SlotCalculator.CheckStart(Request(duration: 120), IstTuesday(17, 30)));
+        Assert.Equal(SlotCheck.OutsideWorkingHours,
+            SlotCalculator.CheckStart(Request(workingHours: EveryDay(10, 19, DayOfWeek.Tuesday)), IstTuesday(10, 0)));
+    }
+
+    [Fact]
+    public void CheckStart_DuringTimeOff_OverlapsTimeOff()
+    {
+        var lunch = TimeOff.Create(StaffId, IstTuesday(12, 0), IstTuesday(13, 0), "Lunch", India);
+
+        Assert.Equal(SlotCheck.OverlapsTimeOff, SlotCalculator.CheckStart(Request(duration: 60, timeOff: [lunch]), IstTuesday(11, 30)));
+    }
+
+    [Fact]
+    public void CheckStart_UsesABusySlot_IsSlotTaken() =>
+        Assert.Equal(SlotCheck.SlotTaken, SlotCalculator.CheckStart(Request(duration: 60, busy: [IstTuesday(14, 0)]), IstTuesday(13, 30)));
+
+    [Fact]
+    public void CheckStart_AgreesWithGetAvailableStarts()
+    {
+        var lunch = TimeOff.Create(StaffId, IstTuesday(12, 0), IstTuesday(13, 0), "Lunch", India);
+        var request = Request(duration: 60, timeOff: [lunch], busy: [IstTuesday(15, 0)], now: IstTuesday(10, 10));
+        var available = SlotCalculator.GetAvailableStarts(request).ToHashSet();
+
+        for (var start = IstTuesday(8, 0); start <= IstTuesday(20, 0); start = start.AddMinutes(15))
+        {
+            Assert.Equal(available.Contains(start), SlotCalculator.CheckStart(request, start) == SlotCheck.Available);
+        }
+    }
 }

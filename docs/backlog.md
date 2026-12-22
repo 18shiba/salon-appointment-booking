@@ -18,8 +18,8 @@ Status values: `Todo`, `In progress`, `Done`.
 | T09 | Working hours and time off | Booking | Done |
 | T10 | Typed Catalog client in Booking | Booking | Done |
 | T11 | Slot calculator (domain logic) | Booking | Done |
-| T12 | Availability endpoint | Booking | Todo |
-| T13 | Create appointment with double-booking protection | Booking | Todo |
+| T12 | Availability endpoint | Booking | Done |
+| T13 | Create appointment with double-booking protection | Booking | In progress |
 | T14 | Look up, cancel, admin day view | Booking | Todo |
 | T15 | Shared event contracts | Messaging | Todo |
 | T16 | Outbox and RabbitMQ publisher in Booking | Messaging | Todo |

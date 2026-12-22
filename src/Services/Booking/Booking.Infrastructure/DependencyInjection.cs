@@ -35,6 +35,8 @@ public static class DependencyInjection
 
         services.AddScoped<IScheduleQueries, ScheduleQueries>();
         services.AddScoped<IScheduleCommands, ScheduleCommands>();
+        services.AddScoped<IAvailabilityScheduleQueries, AvailabilityScheduleQueries>();
+        services.AddScoped<IAppointmentStore, AppointmentStore>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<BookingDbContext>("booking-db", tags: [ReadyTag]);

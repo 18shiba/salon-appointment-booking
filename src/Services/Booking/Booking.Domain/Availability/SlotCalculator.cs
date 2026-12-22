@@ -5,6 +5,7 @@ namespace Booking.Domain.Availability;
 
 /// <summary>
 /// Pure slot calculation: no database, HTTP, or clock access.
+/// <see cref="GetAvailableStarts"/> (availability) and <see cref="CheckStart"/> (booking) share the same rules.
 /// </summary>
 public static class SlotCalculator
 {
@@ -24,6 +25,77 @@ public static class SlotCalculator
     /// </remarks>
     public static IReadOnlyList<DateTimeOffset> GetAvailableStarts(SlotRequest request)
     {
+        var context = Prepare(request);
+
+        var starts = new SortedSet<DateTimeOffset>();
+        foreach (var (workStart, workEnd) in context.Windows)
+        {
+            for (var start = workStart; start + context.Duration <= workEnd; start += Slot)
+            {
+                if (Evaluate(context, start) == SlotCheck.Available)
+                {
+                    starts.Add(start);
+                }
+            }
+        }
+
+        return [.. starts];
+    }
+
+    /// <summary>
+    /// Checks whether an appointment can start at <paramref name="startUtc"/> on <see cref="SlotRequest.Date"/>,
+    /// using the same rules as <see cref="GetAvailableStarts"/>, and says why not.
+    /// </summary>
+    public static SlotCheck CheckStart(SlotRequest request, DateTimeOffset startUtc) =>
+        Evaluate(Prepare(request), startUtc.ToUniversalTime());
+
+    private static SlotCheck Evaluate(Context context, DateTimeOffset start)
+    {
+        var request = context.Request;
+        var end = start + context.Duration;
+
+        if (!SlotBoundary.IsOnBoundary(start, request.SalonTimeZone))
+        {
+            return SlotCheck.NotOnSlotBoundary;
+        }
+
+        if (start <= request.NowUtc)
+        {
+            return SlotCheck.InPast;
+        }
+
+        if (start > context.LatestStart)
+        {
+            return SlotCheck.BeyondHorizon;
+        }
+
+        var fits = context.Windows.Any(window =>
+            window.Start <= start
+            && end <= window.End
+            && (start - window.Start).Ticks % Slot.Ticks == 0);
+        if (!fits)
+        {
+            return SlotCheck.OutsideWorkingHours;
+        }
+
+        if (request.TimeOff.Any(off => off.Overlaps(start, end)))
+        {
+            return SlotCheck.OverlapsTimeOff;
+        }
+
+        for (var i = 0; i < context.SlotsNeeded; i++)
+        {
+            if (context.Busy.Contains(start + (Slot * i)))
+            {
+                return SlotCheck.SlotTaken;
+            }
+        }
+
+        return SlotCheck.Available;
+    }
+
+    private static Context Prepare(SlotRequest request)
+    {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.WorkingHours);
         ArgumentNullException.ThrowIfNull(request.TimeOff);
@@ -36,46 +108,21 @@ public static class SlotCalculator
                 $"Duration must be a positive multiple of {SlotBoundary.SlotMinutes} minutes (was {request.DurationMinutes}).");
         }
 
-        var duration = TimeSpan.FromMinutes(request.DurationMinutes);
-        var slotsNeeded = request.DurationMinutes / SlotBoundary.SlotMinutes;
-        var latestStart = request.NowUtc.AddDays(request.HorizonDays);
-        var busy = request.BusySlotStartsUtc.ToHashSet();
         var zone = request.SalonTimeZone;
+        var windows = request.WorkingHours
+            .Where(h => h.DayOfWeek == request.Date.DayOfWeek)
+            .Select(h => (
+                Start: ToUtc(request.Date.ToDateTime(h.StartLocal), zone, preferFirstOccurrence: true),
+                End: ToUtc(request.Date.ToDateTime(h.EndLocal), zone, preferFirstOccurrence: false)))
+            .ToList();
 
-        var starts = new SortedSet<DateTimeOffset>();
-        foreach (var hours in request.WorkingHours.Where(h => h.DayOfWeek == request.Date.DayOfWeek))
-        {
-            var workStart = ToUtc(request.Date.ToDateTime(hours.StartLocal), zone, preferFirstOccurrence: true);
-            var workEnd = ToUtc(request.Date.ToDateTime(hours.EndLocal), zone, preferFirstOccurrence: false);
-
-            for (var start = workStart; start + duration <= workEnd; start += Slot)
-            {
-                var end = start + duration;
-
-                if (start <= request.NowUtc || start > latestStart)
-                {
-                    continue;
-                }
-
-                if (request.TimeOff.Any(off => off.Overlaps(start, end)))
-                {
-                    continue;
-                }
-
-                var usesBusySlot = false;
-                for (var i = 0; i < slotsNeeded && !usesBusySlot; i++)
-                {
-                    usesBusySlot = busy.Contains(start + (Slot * i));
-                }
-
-                if (!usesBusySlot)
-                {
-                    starts.Add(start);
-                }
-            }
-        }
-
-        return [.. starts];
+        return new Context(
+            request,
+            TimeSpan.FromMinutes(request.DurationMinutes),
+            request.DurationMinutes / SlotBoundary.SlotMinutes,
+            request.NowUtc.AddDays(request.HorizonDays),
+            request.BusySlotStartsUtc.ToHashSet(),
+            windows);
     }
 
     /// <summary>Converts a salon-local wall-clock time to a UTC instant (offset zero).</summary>
@@ -104,4 +151,12 @@ public static class SlotCalculator
 
         return new DateTimeOffset(local, offset).ToUniversalTime();
     }
+
+    private sealed record Context(
+        SlotRequest Request,
+        TimeSpan Duration,
+        int SlotsNeeded,
+        DateTimeOffset LatestStart,
+        HashSet<DateTimeOffset> Busy,
+        List<(DateTimeOffset Start, DateTimeOffset End)> Windows);
 }

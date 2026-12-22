@@ -1,5 +1,7 @@
 using Booking.Api.Endpoints;
 using Booking.Api.ErrorHandling;
+using Booking.Application.Appointments;
+using Booking.Application.Availability;
 using Booking.Application.Options;
 using Booking.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -24,11 +26,14 @@ builder.Services.AddOptions<CatalogClientOptions>()
 
 // Every error response (validation, 404, 500, ...) is returned as RFC 9457 ProblemDetails.
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<BookingExceptionHandler>(); // DomainException -> 422, CatalogUnavailableException -> 503
+builder.Services.AddExceptionHandler<BookingExceptionHandler>(); // DomainException -> 422, NotFoundException -> 404, ConflictException -> 409, CatalogUnavailableException -> 503
 builder.Services.AddValidation(); // DataAnnotations on request bodies -> 400 ValidationProblem
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddBookingInfrastructure();
+builder.Services.AddSingleton(TimeProvider.System); // "now" for availability; replaced in tests
+builder.Services.AddScoped<AvailabilityService>();
+builder.Services.AddScoped<BookingService>();
 
 var app = builder.Build();
 
@@ -63,6 +68,8 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.MapWorkingHoursEndpoints();
 app.MapTimeOffEndpoints();
+app.MapAvailabilityEndpoints();
+app.MapAppointmentEndpoints();
 
 app.Run();
 

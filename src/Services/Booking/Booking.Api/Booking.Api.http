@@ -4,6 +4,9 @@
 @averyLane = b1000000-0000-4000-8000-000000000001
 @rowanHale = b1000000-0000-4000-8000-000000000002
 
+# Seed service id (from Catalog): Men's Cut
+@mensCut = a1000000-0000-4000-8000-000000000002
+
 ### Liveness
 GET {{Booking.Api_HostAddress}}/health
 
@@ -46,3 +49,22 @@ Content-Type: application/json
 
 ### Admin: remove time off (replace the id with one returned above)
 DELETE {{Booking.Api_HostAddress}}/api/staff/{{averyLane}}/time-off/00000000-0000-0000-0000-000000000000
+
+### Availability: any qualified staff (needs the Catalog API running; pick a future date within the horizon)
+GET {{Booking.Api_HostAddress}}/api/availability?serviceId={{mensCut}}&date=2027-01-05
+
+### Availability: one staff member (Rowan Hale performs Men's Cut)
+GET {{Booking.Api_HostAddress}}/api/availability?serviceId={{mensCut}}&date=2027-01-05&staffId={{rowanHale}}
+
+### Book an appointment (10:00 IST = 04:30 UTC). Sending it twice gives 409 the second time.
+POST {{Booking.Api_HostAddress}}/api/appointments
+Content-Type: application/json
+
+{
+  "serviceId": "{{mensCut}}",
+  "staffId": "{{rowanHale}}",
+  "startUtc": "2027-01-05T04:30:00Z",
+  "customerName": "Jordan Example",
+  "customerEmail": "jordan@example.test",
+  "customerPhone": "+91 90000 00000"
+}
