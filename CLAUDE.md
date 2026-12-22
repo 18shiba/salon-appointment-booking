@@ -50,6 +50,20 @@ Only documentation exists so far. Don't scaffold solutions, projects, Docker fil
    - **Every command run and its result** (pass/fail, plus the key output, such as test counts, build errors, or the migration name)
    - What was verified and what wasn't (for example, "migration generated but not applied", "UI not checked manually")
    - Follow-ups or issues noticed but left alone
+7. **Review, test, commit, and push every code change.** After every code change, make sure it is properly reviewed, tested, and committed and pushed to the GitHub repository using the Git workflow below. Follow best practices for commit messages, branch management, and code quality. **Do not push incomplete or unverified changes.**
+
+## Git workflow
+
+Remote `origin`: `https://github.com/18shiba/salon-appointment-booking.git`. Default branch: `main`.
+
+1. **Branch.** Start from an up-to-date `main` and use one short-lived branch per ticket or fix: `feature/T12-availability-endpoint`, `fix/<short-name>`, `docs/<short-name>`. Don't commit code changes directly to `main`.
+2. **Review.** Read the full diff before committing. Check correctness, ticket scope, code quality, and that no secrets, personal data, or build output are included.
+3. **Test.** `dotnet build Salon.slnx` must finish without errors or warnings and `dotnet test --solution Salon.slnx` must pass (integration tests need Docker). For frontend changes, `ng build` and `ng test` must pass. For documentation-only changes, reviewing the diff is enough.
+4. **Commit.** Make small, focused commits in English using Conventional Commits, with the ticket number when there is one: `feat(booking): add availability endpoint (T12)`. Stage only the files that belong to the change.
+5. **Push.** Push the branch and open a pull request into `main`. The user decides when to merge. Never force-push or rewrite pushed history without being asked.
+6. **If something fails** (review, build, tests, or authentication), don't push around it. Stop and report what failed.
+
+The approved plan for a ticket covers these commit and push steps.
 
 ## Architecture conventions (summary; details in `docs/architecture.md`)
 
